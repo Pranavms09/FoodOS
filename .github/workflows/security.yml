@@ -23,12 +23,4 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # TODO: Enable automated Snyk dependency audit once API token is configured in secrets
-      # - name: Run Snyk Security Scan
-      #   uses: snyk/actions/node@master
-      #   env:
-      #     SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-
-      - name: Placeholder Security Verification
-        run: echo "Security & Secrets Audit Workflow Blueprint Validated."
+          GITLEAKS_CONFIG: .gitleaks.toml

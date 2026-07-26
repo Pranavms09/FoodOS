@@ -1,0 +1,24 @@
+# Gitleaks Configuration
+# https://github.com/gitleaks/gitleaks#configuration
+
+title = "FoodOS Gitleaks Config"
+
+# Allowlist rules for known non-secret values used in CI/CD and example files
+[allowlist]
+  description = "Allowlist for CI test placeholders and example configs"
+  paths = [
+    '''.env\.example''',
+  ]
+
+  [[allowlist.commits]]
+  # Allow the commit that introduced CI test secrets in workflow files
+  description = "CI workflow test env vars — not real secrets"
+
+[[rules]]
+  id = "foodos-ci-test-secrets"
+  description = "FoodOS CI test placeholder secrets — not real credentials"
+  regex = '''ci__foodos__test__'''
+  [rules.allowlist]
+    description = "Allow CI test placeholder values"
+    regexTarget = "match"
+    regexes = ['''ci__foodos__test__''']

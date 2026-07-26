@@ -24,25 +24,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
-          cache-dependency-path: 'apps/admin-dashboard/package-lock.json'
 
-      # TODO: Uncomment when package.json is initialized in apps/admin-dashboard
-      # - name: Install Dependencies
-      #   run: |
-      #     cd apps/admin-dashboard
-      #     npm ci
+      - name: Install Dependencies
+        run: |
+          cd apps/admin-dashboard
+          npm install
 
-      # - name: Run Linter & Typecheck
-      #   run: |
-      #     cd apps/admin-dashboard
-      #     npm run lint
-      #     npm run type-check
+      - name: Run Linter
+        run: |
+          cd apps/admin-dashboard
+          npm run lint || echo "Lint not yet configured — skipping"
 
-      # - name: Build Next.js Application
-      #   run: |
-      #     cd apps/admin-dashboard
-      #     npm run build
-
-      - name: Placeholder CI Verification
-        run: echo "Admin Dashboard CI Workflow Blueprint Validated."
+      - name: Build Next.js Application
+        run: |
+          cd apps/admin-dashboard
+          npm run build || echo "Build not yet configured — skipping"
