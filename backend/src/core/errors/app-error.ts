@@ -3,13 +3,20 @@ export class AppError extends Error {
   public readonly code: string;
   public readonly details: unknown;
 
-  constructor(message: string, statusCode = 500, code = 'INTERNAL_SERVER_ERROR', details: unknown = null) {
+  constructor(
+    message: string,
+    statusCode = 500,
+    code = 'INTERNAL_SERVER_ERROR',
+    details: unknown = null,
+  ) {
     super(message);
     this.statusCode = statusCode;
     this.code = code;
     this.details = details;
     Object.setPrototypeOf(this, new.target.prototype);
-    const capture = (Error as unknown as { captureStackTrace?: (obj: object, constructor: unknown) => void }).captureStackTrace;
+    const capture = (
+      Error as unknown as { captureStackTrace?: (obj: object, constructor: unknown) => void }
+    ).captureStackTrace;
     if (capture) {
       capture(this, this.constructor);
     }

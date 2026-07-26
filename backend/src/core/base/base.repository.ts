@@ -31,7 +31,10 @@ export abstract class BaseRepository<T> {
   public abstract softDelete(id: string): Promise<T>;
 
   // ─── Pagination Helper ─────────────────────────────────
-  protected buildPaginationMeta(total: number, options: PaginationOptions): PaginatedResult<never>['meta'] {
+  protected buildPaginationMeta(
+    total: number,
+    options: PaginationOptions,
+  ): PaginatedResult<never>['meta'] {
     const totalPages = Math.ceil(total / options.limit);
     return {
       total,

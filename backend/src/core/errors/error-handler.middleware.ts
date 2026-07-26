@@ -11,7 +11,10 @@ export function errorHandlerMiddleware(
   const requestId = req.requestId;
 
   if (err instanceof AppError) {
-    logger.warn({ code: err.code, statusCode: err.statusCode, details: err.details, requestId }, err.message);
+    logger.warn(
+      { code: err.code, statusCode: err.statusCode, details: err.details, requestId },
+      err.message,
+    );
     res.status(err.statusCode).json({
       success: false,
       error: {

@@ -11,7 +11,7 @@ class RedisService {
         port: env.REDIS_PORT,
         password: env.REDIS_PASSWORD || undefined,
         lazyConnect: true,
-        retryStrategy(times: number) {
+        retryStrategy(times: number): number {
           return Math.min(times * 100, 3000);
         },
       });

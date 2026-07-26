@@ -6,7 +6,8 @@ class DatabaseClient {
   public static getInstance(): PrismaClient {
     if (!DatabaseClient.instance) {
       DatabaseClient.instance = new PrismaClient({
-        log: process.env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['error'],
+        log:
+          process.env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['error'],
       });
     }
     return DatabaseClient.instance;

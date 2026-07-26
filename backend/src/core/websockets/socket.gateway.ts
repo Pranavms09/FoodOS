@@ -33,7 +33,9 @@ export class SocketGateway {
 
     // ─── Authentication Middleware ──────────────────────────
     this.io.use((socket: Socket, next) => {
-      const token = socket.handshake.auth?.token || socket.handshake.headers?.authorization?.replace('Bearer ', '');
+      const token =
+        socket.handshake.auth?.token ||
+        socket.handshake.headers?.authorization?.replace('Bearer ', '');
 
       if (!token) {
         return next(new Error('Authentication required: no token provided'));
@@ -51,7 +53,10 @@ export class SocketGateway {
     // ─── Connection Handler ────────────────────────────────
     this.io.on('connection', (socket: Socket) => {
       const user = socket.data.user as JwtPayload;
-      logger.info({ socketId: socket.id, userId: user.sub, role: user.role }, 'WebSocket Client Connected');
+      logger.info(
+        { socketId: socket.id, userId: user.sub, role: user.role },
+        'WebSocket Client Connected',
+      );
 
       // Auto-join tenant room for broadcast isolation
       if (user.tenantId) {
@@ -69,7 +74,9 @@ export class SocketGateway {
           (user.vendorIds && user.vendorIds.includes(data.vendorId));
 
         if (!hasVendorAccess) {
-          socket.emit('error', { message: 'Access denied: you do not have permission to subscribe to this vendor' });
+          socket.emit('error', {
+            message: 'Access denied: you do not have permission to subscribe to this vendor',
+          });
           return;
         }
 

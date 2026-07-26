@@ -25,7 +25,9 @@ export function validateQuery<T>(schema: ZodSchema<T>) {
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        return next(new BadRequestError('Query validation failed', 'QUERY_VALIDATION_ERROR', error.errors));
+        return next(
+          new BadRequestError('Query validation failed', 'QUERY_VALIDATION_ERROR', error.errors),
+        );
       }
       next(error);
     }
@@ -40,7 +42,13 @@ export function validateParams<T>(schema: ZodSchema<T>) {
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        return next(new BadRequestError('Path parameter validation failed', 'PARAMS_VALIDATION_ERROR', error.errors));
+        return next(
+          new BadRequestError(
+            'Path parameter validation failed',
+            'PARAMS_VALIDATION_ERROR',
+            error.errors,
+          ),
+        );
       }
       next(error);
     }

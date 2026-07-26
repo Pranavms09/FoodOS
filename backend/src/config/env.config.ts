@@ -43,11 +43,21 @@ if (!parsedEnv.success) {
 
 // ─── Production Safety Guards ──────────────────────────────
 if (parsedEnv.data.NODE_ENV === 'production') {
-  if (parsedEnv.data.JWT_SECRET.includes('change_in_production') || parsedEnv.data.JWT_SECRET.includes('super_secret')) {
-    throw new Error('FATAL: Default/placeholder JWT_SECRET detected in production. Set a secure secret.');
+  if (
+    parsedEnv.data.JWT_SECRET.includes('change_in_production') ||
+    parsedEnv.data.JWT_SECRET.includes('super_secret')
+  ) {
+    throw new Error(
+      'FATAL: Default/placeholder JWT_SECRET detected in production. Set a secure secret.',
+    );
   }
-  if (parsedEnv.data.REFRESH_TOKEN_SECRET.includes('change_in_production') || parsedEnv.data.REFRESH_TOKEN_SECRET.includes('super_secret')) {
-    throw new Error('FATAL: Default/placeholder REFRESH_TOKEN_SECRET detected in production. Set a secure secret.');
+  if (
+    parsedEnv.data.REFRESH_TOKEN_SECRET.includes('change_in_production') ||
+    parsedEnv.data.REFRESH_TOKEN_SECRET.includes('super_secret')
+  ) {
+    throw new Error(
+      'FATAL: Default/placeholder REFRESH_TOKEN_SECRET detected in production. Set a secure secret.',
+    );
   }
 }
 

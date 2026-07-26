@@ -6,7 +6,8 @@ const options: swaggerJsdoc.Options = {
     info: {
       title: 'FoodOS Production API Documentation',
       version: '1.0.0',
-      description: 'API services for FoodOS QR Ordering, Payments, Tokens & KDS Fulfillment Platform',
+      description:
+        'API services for FoodOS QR Ordering, Payments, Tokens & KDS Fulfillment Platform',
     },
     servers: [
       {

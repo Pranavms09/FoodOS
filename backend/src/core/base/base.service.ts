@@ -9,7 +9,12 @@ export abstract class BaseService {
   // ─── Transaction Helper ────────────────────────────────
   // Wraps a series of Prisma operations in a single database transaction
   protected async withTransaction<T>(
-    fn: (tx: Omit<PrismaClient, '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'>) => Promise<T>,
+    fn: (
+      tx: Omit<
+        PrismaClient,
+        '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'
+      >,
+    ) => Promise<T>,
   ): Promise<T> {
     return this.prisma.$transaction(fn);
   }
