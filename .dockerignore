@@ -1,0 +1,49 @@
+# Git
+.git
+.gitignore
+
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build artifacts
+dist
+build
+out
+.next
+.dart_tool
+.pub-cache
+
+# Mobile app (not needed in backend Docker builds)
+apps/mobile-app
+
+# IDE & OS files
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Env files (secrets — use docker-compose env vars or secrets)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs
+coverage
+
+# Documentation
+docs
+designs
+assets
+*.md
+!README.md
+
+# GitHub config
+.github
+
+# Gemini
+.gemini

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:15-alpine
@@ -41,18 +39,37 @@ services:
     restart: always
     ports:
       - "4000:4000"
-      - "4001:4001"
+    env_file:
+      - .env
     environment:
       - NODE_ENV=development
       - PORT=4000
       - DATABASE_URL=postgresql://foodos_user:foodos_password@postgres:5432/foodos_db?schema=public
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - JWT_SECRET=dev_only_foodos_jwt_secret_32chars_min
+      - REFRESH_TOKEN_SECRET=dev_only_foodos_refresh_secret_32c
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  admin-dashboard:
+    build:
+      context: ./apps/admin-dashboard
+      dockerfile: Dockerfile
+    container_name: foodos_admin
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:4000
+      - NEXT_PUBLIC_WS_URL=ws://localhost:4000
+    depends_on:
+      - backend
+    profiles:
+      - full  # Only start with: docker compose --profile full up
 
 volumes:
   postgres_data:

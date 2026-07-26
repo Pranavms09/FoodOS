@@ -1,5 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
-import { env } from './env.config.js';
+import { env } from './env.config';
 
 export function configureCloudinary(): typeof cloudinary {
   cloudinary.config({

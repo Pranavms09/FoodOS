@@ -44,25 +44,37 @@ jobs:
           cache: 'npm'
           cache-dependency-path: 'backend/package-lock.json'
 
-      # TODO: Uncomment dependency installation once backend package.json is initialized
-      # - name: Install Dependencies
-      #   run: |
-      #     cd backend
-      #     npm ci
+      - name: Install Dependencies
+        run: |
+          cd backend
+          npm ci
 
-      # TODO: Add Prisma migration test execution
-      # - name: Run Database Migrations
-      #   env:
-      #     DATABASE_URL: "postgresql://foodos_user:foodos_password@localhost:5432/foodos_test_db?schema=public"
-      #   run: |
-      #     npx prisma migrate reset --force --skip-seed
+      - name: Generate Prisma Client
+        run: npx prisma generate --schema=database/schema/schema.prisma
 
-      # TODO: Add linter & unit test execution
-      # - name: Run Backend Linter & Unit Tests
-      #   run: |
-      #     cd backend
-      #     npm run lint
-      #     npm test
+      - name: Run Database Migrations
+        env:
+          DATABASE_URL: "postgresql://foodos_user:foodos_password@localhost:5432/foodos_test_db?schema=public"
+        run: npx prisma migrate deploy --schema=database/schema/schema.prisma
 
-      - name: Placeholder CI Verification
-        run: echo "Backend CI Workflow Blueprint Validated."
+      - name: Run Backend Linter
+        run: |
+          cd backend
+          npm run lint
+
+      - name: Run Unit Tests
+        env:
+          NODE_ENV: test
+          DATABASE_URL: "postgresql://foodos_user:foodos_password@localhost:5432/foodos_test_db?schema=public"
+          JWT_SECRET: ci_test_jwt_secret_32chars_min_ok
+          REFRESH_TOKEN_SECRET: ci_test_refresh_secret_32chars_min
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+        run: |
+          cd backend
+          npm test
+
+      - name: Build TypeScript
+        run: |
+          cd backend
+          npm run build

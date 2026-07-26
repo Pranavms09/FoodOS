@@ -1,0 +1,35 @@
+{
+  "name": "foodos-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FoodOS — SaaS platform for QR-based ordering, payments, digital tokens & vendor management",
+  "workspaces": [
+    "backend",
+    "apps/admin-dashboard"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:admin": "npm run dev --workspace=apps/admin-dashboard",
+    "build:backend": "npm run build --workspace=backend",
+    "build:admin": "npm run build --workspace=apps/admin-dashboard",
+    "build:all": "npm run build --workspaces --if-present",
+    "lint:all": "npm run lint --workspaces --if-present",
+    "test:all": "npm run test --workspaces --if-present",
+    "format:all": "npm run format --workspaces --if-present",
+    "db:generate": "npx prisma generate --schema=database/schema/schema.prisma",
+    "db:migrate:dev": "npx prisma migrate dev --schema=database/schema/schema.prisma",
+    "db:migrate:deploy": "npx prisma migrate deploy --schema=database/schema/schema.prisma",
+    "db:studio": "npx prisma studio --schema=database/schema/schema.prisma",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:full": "docker compose --profile full up -d",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.0.11"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
