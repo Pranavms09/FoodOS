@@ -1,0 +1,440 @@
+// ==============================================================================
+// FoodOS Production PostgreSQL Prisma Schema Definition
+// Managed via Prisma ORM
+// ==============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DATABASE_DIRECT_URL")
+}
+
+// ==============================================================================
+// ENUMS
+// ==============================================================================
+
+enum UserRole {
+  CUSTOMER
+  VENDOR_OPERATOR
+  VENDOR_MANAGER
+  TENANT_ADMIN
+  SUPER_ADMIN
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum VendorStatus {
+  ONLINE
+  PAUSED
+  OFFLINE
+  SUSPENDED
+}
+
+enum OrderStatus {
+  CREATED
+  PAYMENT_PENDING
+  CONFIRMED
+  PREPARING
+  READY_FOR_PICKUP
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  INITIATED
+  PROCESSING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  UPI
+  CREDIT_CARD
+  DEBIT_CARD
+  NET_BANKING
+  WALLET
+  CASH_AT_COUNTER
+}
+
+enum NotificationType {
+  ORDER_STATUS_UPDATE
+  PAYMENT_SUCCESS
+  PROMOTIONAL
+  SYSTEM_ALERT
+}
+
+enum CouponDiscountType {
+  PERCENTAGE
+  FLAT_AMOUNT
+}
+
+// ==============================================================================
+// MODELS
+// ==============================================================================
+
+model Tenant {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String       @db.VarChar(255)
+  slug        String       @unique @db.VarChar(100)
+  status      TenantStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  deletedAt   DateTime?    @map("deleted_at")
+
+  users       User[]
+  vendors     Vendor[]
+  coupons     Coupon[]
+  auditLogs   AuditLog[]
+
+  @@index([slug])
+  @@index([status])
+  @@map("tenants")
+}
+
+model User {
+  id            String       @id @default(uuid()) @db.Uuid
+  tenantId      String       @map("tenant_id") @db.Uuid
+  phoneNumber   String       @unique @map("phone_number") @db.VarChar(20)
+  email         String?      @db.VarChar(255)
+  fullName      String       @map("full_name") @db.VarChar(255)
+  role          UserRole     @default(CUSTOMER)
+  firebaseUid   String?      @unique @map("firebase_uid") @db.VarChar(128)
+  avatarUrl     String?      @map("avatar_url") @db.VarChar(512)
+  isVerified    Boolean      @default(false) @map("is_verified")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  deletedAt     DateTime?    @map("deleted_at")
+
+  tenant        Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  vendorStaff   VendorStaff[]
+  orders        Order[]
+  reviews       Review[]
+  notifications Notification[]
+  coupons       CouponRedemption[]
+  auditLogs     AuditLog[]
+
+  @@index([tenantId])
+  @@index([phoneNumber])
+  @@index([firebaseUid])
+  @@map("users")
+}
+
+model Vendor {
+  id                  String               @id @default(uuid()) @db.Uuid
+  tenantId            String               @map("tenant_id") @db.Uuid
+  name                String               @db.VarChar(255)
+  slug                String               @unique @db.VarChar(100)
+  description         String?              @db.Text
+  logoUrl             String?              @map("logo_url") @db.VarChar(512)
+  bannerUrl           String?              @map("banner_url") @db.VarChar(512)
+  status              VendorStatus         @default(OFFLINE)
+  commissionPercentage Decimal              @default(5.00) @map("commission_percentage") @db.Decimal(5, 2)
+  contactPhone        String               @map("contact_phone") @db.VarChar(20)
+  qrCodeUrl           String?              @map("qr_code_url") @db.VarChar(512)
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  deletedAt           DateTime?            @map("deleted_at")
+
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  operatingHours      VendorOperatingHours[]
+  vendorStaff         VendorStaff[]
+  categories          Category[]
+  menuItems           MenuItem[]
+  orders              Order[]
+  reviews             Review[]
+  coupons             Coupon[]
+
+  @@index([tenantId])
+  @@index([slug])
+  @@index([status])
+  @@map("vendors")
+}
+
+model VendorOperatingHours {
+  id        String   @id @default(uuid()) @db.Uuid
+  vendorId  String   @map("vendor_id") @db.Uuid
+  dayOfWeek Int      @map("day_of_week") // 0 (Sunday) to 6 (Saturday)
+  openTime  String   @map("open_time") @db.VarChar(10) // "09:00"
+  closeTime String   @map("close_time") @db.VarChar(10) // "22:00"
+  isOpen    Boolean  @default(true) @map("is_open")
+
+  vendor    Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorId, dayOfWeek])
+  @@map("vendor_operating_hours")
+}
+
+model VendorStaff {
+  id        String   @id @default(uuid()) @db.Uuid
+  vendorId  String   @map("vendor_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      UserRole @default(VENDOR_OPERATOR)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  vendor    Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorId, userId])
+  @@map("vendor_staff")
+}
+
+model Category {
+  id          String     @id @default(uuid()) @db.Uuid
+  vendorId    String     @map("vendor_id") @db.Uuid
+  name        String     @db.VarChar(100)
+  displayOrder Int       @default(0) @map("display_order")
+  isActive    Boolean    @default(true) @map("is_active")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  deletedAt   DateTime?  @map("deleted_at")
+
+  vendor      Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  menuItems   MenuItem[]
+
+  @@index([vendorId, displayOrder])
+  @@map("categories")
+}
+
+model MenuItem {
+  id           String                 @id @default(uuid()) @db.Uuid
+  vendorId     String                 @map("vendor_id") @db.Uuid
+  categoryId   String                 @map("category_id") @db.Uuid
+  name         String                 @db.VarChar(255)
+  description  String?                @db.Text
+  price        Decimal                @db.Decimal(10, 2)
+  imageUrl     String?                @map("image_url") @db.VarChar(512)
+  isVeg        Boolean                @default(true) @map("is_veg")
+  isAvailable  Boolean                @default(true) @map("is_available")
+  prepTimeMins Int                    @default(15) @map("prep_time_mins")
+  createdAt    DateTime               @default(now()) @map("created_at")
+  updatedAt    DateTime               @updatedAt @map("updated_at")
+  deletedAt    DateTime?              @map("deleted_at")
+
+  vendor       Vendor                 @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category     Category               @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  optionGroups MenuItemOptionGroup[]
+  orderItems   OrderItem[]
+
+  @@index([vendorId])
+  @@index([categoryId])
+  @@index([isAvailable])
+  @@map("menu_items")
+}
+
+model MenuItemOptionGroup {
+  id          String           @id @default(uuid()) @db.Uuid
+  menuItemId  String           @map("menu_item_id") @db.Uuid
+  name        String           @db.VarChar(100) // e.g. "Size", "Addons"
+  minSelect   Int              @default(0) @map("min_select")
+  maxSelect   Int              @default(1) @map("max_select")
+
+  menuItem    MenuItem         @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  options     MenuItemOption[]
+
+  @@map("menu_item_option_groups")
+}
+
+model MenuItemOption {
+  id            String              @id @default(uuid()) @db.Uuid
+  optionGroupId String              @map("option_group_id") @db.Uuid
+  name          String              @db.VarChar(100) // e.g. "Large", "Extra Cheese"
+  additionalPrice Decimal           @default(0.00) @map("additional_price") @db.Decimal(10, 2)
+  isAvailable   Boolean             @default(true) @map("is_available")
+
+  optionGroup   MenuItemOptionGroup @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
+
+  @@map("menu_item_options")
+}
+
+model Order {
+  id             String        @id @default(uuid()) @db.Uuid
+  vendorId       String        @map("vendor_id") @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  couponId       String?       @map("coupon_id") @db.Uuid
+  status         OrderStatus   @default(CREATED)
+  subtotalAmount Decimal       @map("subtotal_amount") @db.Decimal(10, 2)
+  discountAmount Decimal       @default(0.00) @map("discount_amount") @db.Decimal(10, 2)
+  taxAmount      Decimal       @default(0.00) @map("tax_amount") @db.Decimal(10, 2)
+  totalAmount    Decimal       @map("total_amount") @db.Decimal(10, 2)
+  specialNotes   String?       @map("special_notes") @db.Text
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  vendor         Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupon         Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  orderItems     OrderItem[]
+  digitalToken   DigitalToken?
+  payment        Payment?
+  review         Review?
+
+  @@index([vendorId, status])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @map("order_id") @db.Uuid
+  menuItemId  String   @map("menu_item_id") @db.Uuid
+  itemName    String   @map("item_name") @db.VarChar(255)
+  unitPrice   Decimal  @map("unit_price") @db.Decimal(10, 2)
+  quantity    Int      @default(1)
+  totalPrice  Decimal  @map("total_price") @db.Decimal(10, 2)
+  optionsJson Json?    @map("options_json")
+
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem    MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model DigitalToken {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @unique @map("order_id") @db.Uuid
+  vendorId    String   @map("vendor_id") @db.Uuid
+  tokenNumber Int      @map("token_number")
+  tokenCode   String   @map("token_code") @db.VarChar(20) // e.g. "#A-042"
+  issuedAt    DateTime @default(now()) @map("issued_at")
+  calledAt    DateTime? @map("called_at")
+  fulfilledAt DateTime? @map("fulfilled_at")
+
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, tokenNumber])
+  @@map("digital_tokens")
+}
+
+model Payment {
+  id                 String        @id @default(uuid()) @db.Uuid
+  orderId            String        @unique @map("order_id") @db.Uuid
+  paymentGateway     String        @map("payment_gateway") @db.VarChar(50) // "RAZORPAY", "PAYTM"
+  transactionRef     String?       @unique @map("transaction_ref") @db.VarChar(128)
+  paymentMethod      PaymentMethod @map("payment_method")
+  status             PaymentStatus @default(INITIATED)
+  amount             Decimal       @db.Decimal(10, 2)
+  currency           String        @default("INR") @db.VarChar(10)
+  rawWebhookPayload  Json?         @map("raw_webhook_payload")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  order              Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refunds            PaymentRefund[]
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
+}
+
+model PaymentRefund {
+  id            String        @id @default(uuid()) @db.Uuid
+  paymentId     String        @map("payment_id") @db.Uuid
+  refundRef     String?       @unique @map("refund_ref") @db.VarChar(128)
+  amount        Decimal       @db.Decimal(10, 2)
+  reason        String?       @db.Text
+  status        PaymentStatus @default(PROCESSING)
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  payment       Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@map("payment_refunds")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType @default(ORDER_STATUS_UPDATE)
+  title     String           @db.VarChar(255)
+  body      String           @db.Text
+  dataJson  Json?            @map("data_json")
+  isRead    Boolean          @default(false) @map("is_read")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  vendorId  String   @map("vendor_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  orderId   String   @unique @map("order_id") @db.Uuid
+  rating    Int      // 1 to 5
+  comment   String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  vendor    Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+  @@map("reviews")
+}
+
+model Coupon {
+  id             String             @id @default(uuid()) @db.Uuid
+  tenantId       String             @map("tenant_id") @db.Uuid
+  vendorId       String?            @map("vendor_id") @db.Uuid
+  code           String             @unique @db.VarChar(50)
+  discountType   CouponDiscountType @map("discount_type")
+  discountValue  Decimal            @map("discount_value") @db.Decimal(10, 2)
+  minOrderAmount Decimal            @default(0.00) @map("min_order_amount") @db.Decimal(10, 2)
+  maxDiscount    Decimal?           @map("max_discount") @db.Decimal(10, 2)
+  validFrom      DateTime           @map("valid_from")
+  validUntil     DateTime           @map("valid_until")
+  usageLimit     Int?               @map("usage_limit")
+  isActive       Boolean            @default(true) @map("is_active")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  vendor         Vendor?            @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  orders         Order[]
+  redemptions    CouponRedemption[]
+
+  @@index([code])
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id        String   @id @default(uuid()) @db.Uuid
+  couponId  String   @map("coupon_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, userId])
+  @@map("coupon_redemptions")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  action    String   @db.VarChar(100)
+  entity    String   @db.VarChar(100)
+  entityId  String   @map("entity_id") @db.VarChar(128)
+  metaJson  Json?    @map("meta_json")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

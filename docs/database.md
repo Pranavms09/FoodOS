@@ -1,58 +1,80 @@
-# FoodOS - Database Architecture & Schema Specification
+# FoodOS - PostgreSQL Database Design & Architecture Specification
 
 ## Overview
-FoodOS utilizes PostgreSQL as its primary transactional database. The schema is managed declaratively using Prisma ORM located in [`database/schema/schema.prisma`](../database/schema). All schema changes must be processed through Prisma migrations stored in [`database/migrations`](../database/migrations).
+FoodOS relies on PostgreSQL as its core transactional datastore, managed declaratively via Prisma ORM ([`database/schema/schema.prisma`](../database/schema/schema.prisma)).
 
-## Core Data Entities & ER Overview
+---
 
+## 1. Entity-Relationship (ER) Diagram
+
+```mermaid
+erDiagram
+    TENANT ||--o{ VENDOR : "hosts"
+    TENANT ||--o{ USER : "registers"
+    TENANT ||--o{ COUPON : "issues"
+    TENANT ||--o{ AUDIT_LOG : "records"
+
+    VENDOR ||--o{ CATEGORY : "organizes"
+    VENDOR ||--o{ MENU_ITEM : "offers"
+    VENDOR ||--o{ ORDER : "receives"
+    VENDOR ||--o{ VENDOR_OPERATING_HOURS : "configures"
+    VENDOR ||--o{ VENDOR_STAFF : "employs"
+    VENDOR ||--o{ REVIEW : "attracts"
+
+    CATEGORY ||--o{ MENU_ITEM : "contains"
+    MENU_ITEM ||--o{ MENU_ITEM_OPTION_GROUP : "has"
+    MENU_ITEM_OPTION_GROUP ||--o{ MENU_ITEM_OPTION : "includes"
+
+    USER ||--o{ ORDER : "places"
+    USER ||--o{ REVIEW : "writes"
+    USER ||--o{ NOTIFICATION : "receives"
+    USER ||--o{ COUPON_REDEMPTION : "redeems"
+
+    ORDER ||--|| DIGITAL_TOKEN : "generates"
+    ORDER ||--|| PAYMENT : "settles"
+    ORDER ||--o{ ORDER_ITEM : "contains"
+    ORDER ||--o| REVIEW : "receives"
+
+    PAYMENT ||--o{ PAYMENT_REFUND : "processes"
 ```
- +--------------------+       +--------------------+       +--------------------+
- |       Tenant       |1    * |       Vendor       |1    * |      MenuItem      |
- |--------------------|-------|--------------------|-------|--------------------|
- | id (PK)            |       | id (PK)            |       | id (PK)            |
- | name               |       | tenant_id (FK)     |       | vendor_id (FK)     |
- | slug               |       | name               |       | name               |
- | status             |       | qr_code_url        |       | price              |
- +--------------------+       +--------------------+       | is_available       |
-                                         |1                +--------------------+
-                                         |                          |1
-                                         |*                         |*
-                              +--------------------+       +--------------------+
-                              |       Order        |1    * |     OrderItem      |
-                              |--------------------|-------|--------------------|
-                              | id (PK)            |       | id (PK)            |
-                              | vendor_id (FK)     |       | order_id (FK)      |
-                              | token_number       |       | menu_item_id (FK)  |
-                              | total_amount       |       | quantity           |
-                              | status             |       | unit_price         |
-                              +--------------------+       +--------------------+
-                                         |1
-                                         |1
-                              +--------------------+
-                              |      Payment       |
-                              |--------------------|
-                              | id (PK)            |
-                              | order_id (FK)      |
-                              | payment_gateway_id |
-                              | status             |
-                              +--------------------+
-```
 
-## Multi-Tenancy Strategy
-FoodOS enforces multi-tenancy at the row level via `tenant_id` and `vendor_id` foreign keys. Database policies and Prisma middleware automatically append multi-tenant scoping filters to query contexts.
+---
 
-## Token Generation Algorithm
-To prevent order collisions during peak lunch hours:
-- Daily token counter resets at `00:00:00` per vendor.
-- Token numbers are sequential integers formatted per vendor (e.g., `#A-042`).
-- Strict database constraints guarantee token uniqueness for active uncompleted orders.
+## 2. Naming Conventions & Mapping
+- **Database Tables:** `snake_case` plural names (e.g., `digital_tokens`, `vendor_operating_hours`).
+- **Database Columns:** `snake_case` names mapped using `@map("column_name")` in Prisma.
+- **Prisma Models:** `PascalCase` singular names (e.g., `DigitalToken`, `VendorOperatingHours`).
+- **Primary Keys:** UUID v4 string (`id String @id @default(uuid()) @db.Uuid`).
+- **Foreign Keys:** Entity name + `_id` suffix (e.g., `vendor_id`, `user_id`).
 
-## Migration Workflow
-1. Modify [`database/schema/schema.prisma`](../database/schema).
-2. Execute `./scripts/dev.sh` or run `npx prisma migrate dev --name <migration_name>`.
-3. Validate auto-generated migration SQL inside [`database/migrations`](../database/migrations).
+---
 
-## Engineering Notes & TODOs
-- [ ] Implement database table partitioning for `orders` and `payments` tables by month.
-- [ ] Add PostgreSQL full-text search indexes on menu items.
-- [ ] Set up automated read replicas for analytics queries from [`apps/admin-dashboard`](../apps/admin-dashboard).
+## 3. Indexing Strategy
+To guarantee sub-100ms query performance during peak lunch/dinner rushes:
+- **Foreign Key B-Tree Indexes:** Explicit B-tree indexes placed on every relation foreign key (`@@index([vendorId])`, `@@index([tenantId])`).
+- **Composite State Indexes:** `@@index([vendorId, status])` on `orders` table to accelerate active Kitchen Display System (KDS) feeds.
+- **Unique Lookup Indexes:** Unique indexes on `slug`, `phoneNumber`, `firebaseUid`, and `transactionRef`.
+- **JSONB Indexes:** GIN indexes for querying options metadata in `order_items` and raw webhook payloads.
+
+---
+
+## 4. Soft Delete Strategy
+To maintain audit trails and financial reporting compliance:
+- Critical entities (`Tenant`, `User`, `Vendor`, `Category`, `MenuItem`) implement soft deletion via `deletedAt DateTime? @map("deleted_at")`.
+- Active queries automatically append `WHERE deleted_at IS NULL` via Prisma client extension middleware.
+- Hard deletion is prohibited on entities tied to historical financial orders or token logs.
+
+---
+
+## 5. Timestamp Strategy
+- Every queryable entity includes:
+  - `createdAt DateTime @default(now()) @map("created_at")`
+  - `updatedAt DateTime @updatedAt @map("updated_at")`
+- Timezones: All timestamps stored in **UTC**. Conversion to local vendor time (e.g., IST) is performed at the presentation layer.
+
+---
+
+## 6. Migration Strategy
+1. **Local Development:** Developers create migrations using `npx prisma migrate dev --name <descriptive_name>`.
+2. **Shadow Database Verification:** CI pipeline validates migration idempotency against a temporary PostgreSQL shadow database.
+3. **Production Deployment:** Production migrations run via `npx prisma migrate deploy` in zero-downtime release pipelines.
