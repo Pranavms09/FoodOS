@@ -1,0 +1,53 @@
+name: Flutter Mobile CI
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'apps/mobile-app/**'
+      - '.github/workflows/flutter-ci.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'apps/mobile-app/**'
+
+jobs:
+  test-flutter:
+    name: Analyze & Test Flutter Mobile App
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Java Environment (Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19.x'
+          channel: 'stable'
+          cache: true
+
+      # TODO: Uncomment dependency fetch & test suite when pubspec.yaml is initialized in apps/mobile-app
+      # - name: Get Dependencies
+      #   run: |
+      #     cd apps/mobile-app
+      #     flutter pub get
+
+      # - name: Run Flutter Static Analysis
+      #   run: |
+      #     cd apps/mobile-app
+      #     flutter analyze
+
+      # - name: Run Flutter Unit & Widget Tests
+      #   run: |
+      #     cd apps/mobile-app
+      #     flutter test --coverage
+
+      - name: Placeholder CI Verification
+        run: echo "Flutter Mobile CI Workflow Blueprint Validated."

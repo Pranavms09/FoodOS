@@ -1,0 +1,68 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'backend/**'
+      - 'database/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'backend/**'
+      - 'database/**'
+
+jobs:
+  test-backend:
+    name: Lint, Test & Build Node.js Backend
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: foodos_user
+          POSTGRES_PASSWORD: foodos_password
+          POSTGRES_DB: foodos_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: 'backend/package-lock.json'
+
+      # TODO: Uncomment dependency installation once backend package.json is initialized
+      # - name: Install Dependencies
+      #   run: |
+      #     cd backend
+      #     npm ci
+
+      # TODO: Add Prisma migration test execution
+      # - name: Run Database Migrations
+      #   env:
+      #     DATABASE_URL: "postgresql://foodos_user:foodos_password@localhost:5432/foodos_test_db?schema=public"
+      #   run: |
+      #     npx prisma migrate reset --force --skip-seed
+
+      # TODO: Add linter & unit test execution
+      # - name: Run Backend Linter & Unit Tests
+      #   run: |
+      #     cd backend
+      #     npm run lint
+      #     npm test
+
+      - name: Placeholder CI Verification
+        run: echo "Backend CI Workflow Blueprint Validated."

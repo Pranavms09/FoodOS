@@ -1,0 +1,19 @@
+# ==========================================
+# FoodOS Repository Code Owners Policy
+# ==========================================
+
+# Default Owners for Entire Repository
+* @Pranavms09
+
+# Client Applications
+/apps/mobile-app/ @Pranavms09
+/apps/admin-dashboard/ @Pranavms09
+
+# Backend & Database
+/backend/ @Pranavms09
+/database/ @Pranavms09
+
+# Security, Workflows & Infrastructure
+/.github/ @Pranavms09
+/docs/adr/ @Pranavms09
+/SECURITY.md @Pranavms09

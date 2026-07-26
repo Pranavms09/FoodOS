@@ -1,0 +1,34 @@
+name: Security & Dependency Scan
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    - cron: '0 2 * * 1' # Run weekly on Mondays at 2:00 AM UTC
+
+jobs:
+  security-audit:
+    name: Secrets & Vulnerability Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan Secrets with Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # TODO: Enable automated Snyk dependency audit once API token is configured in secrets
+      # - name: Run Snyk Security Scan
+      #   uses: snyk/actions/node@master
+      #   env:
+      #     SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      - name: Placeholder Security Verification
+        run: echo "Security & Secrets Audit Workflow Blueprint Validated."
