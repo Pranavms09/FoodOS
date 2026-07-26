@@ -3,15 +3,8 @@ name: Backend CI
 on:
   push:
     branches: [ main, develop ]
-    paths:
-      - 'backend/**'
-      - 'database/**'
-      - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [ main, develop ]
-    paths:
-      - 'backend/**'
-      - 'database/**'
 
 jobs:
   test-backend:
@@ -44,9 +37,8 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          cd backend
           npm install --ignore-scripts
-          npx prisma generate --schema=../database/schema/schema.prisma
+          npx prisma generate --schema=database/schema/schema.prisma
 
       - name: Run Backend Linter
         run: |

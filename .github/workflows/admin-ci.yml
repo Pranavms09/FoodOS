@@ -3,13 +3,8 @@ name: Admin Dashboard CI
 on:
   push:
     branches: [ main, develop ]
-    paths:
-      - 'apps/admin-dashboard/**'
-      - '.github/workflows/admin-ci.yml'
   pull_request:
     branches: [ main, develop ]
-    paths:
-      - 'apps/admin-dashboard/**'
 
 jobs:
   test-admin:
@@ -33,9 +28,9 @@ jobs:
       - name: Run Linter
         run: |
           cd apps/admin-dashboard
-          npm run lint || echo "Lint not yet configured — skipping"
+          npm run lint
 
       - name: Build Next.js Application
         run: |
           cd apps/admin-dashboard
-          npm run build || echo "Build not yet configured — skipping"
+          npm run build

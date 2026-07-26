@@ -3,13 +3,8 @@ name: Flutter Mobile CI
 on:
   push:
     branches: [ main, develop ]
-    paths:
-      - 'apps/mobile-app/**'
-      - '.github/workflows/flutter-ci.yml'
   pull_request:
     branches: [ main, develop ]
-    paths:
-      - 'apps/mobile-app/**'
 
 jobs:
   test-flutter:
@@ -41,7 +36,7 @@ jobs:
       - name: Run Flutter Static Analysis
         run: |
           cd apps/mobile-app
-          flutter analyze || echo "Analysis warnings found — review output above"
+          flutter analyze
 
       - name: Run Flutter Unit & Widget Tests
         run: |
